@@ -28,6 +28,17 @@ PACKAGE_FILES=(
   manifest.json
   dictionary.js
   content.js
+  background.js
+  core/sites.js
+  core/preferences.js
+  sites/vercel/content.js
+  sites/vercel/dictionary.js
+  sites/mongodb/content.js
+  sites/mongodb/dictionary.js
+  sites/neon/content.js
+  sites/neon/dictionary.js
+  sites/yandex/content.js
+  sites/yandex/dictionary.js
   popup.html
   popup.css
   popup.js

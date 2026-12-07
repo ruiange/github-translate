@@ -1554,13 +1554,9 @@
     ]
   });
 
-  chrome.storage.local.get(
-    {
-      [STORAGE_KEY]: true
-    },
-    (settings) => {
-      preferredEnabled = settings[STORAGE_KEY] !== false;
-
+  observeTranslationPreference(STORAGE_KEY, true, {
+    initial(value) {
+      if (value !== undefined) preferredEnabled = value !== false;
       const startTranslation = () => {
         startupHandle = window.setTimeout(() => {
           startupHandle = null;
@@ -1568,24 +1564,12 @@
           setEnabled(preferredEnabled);
         }, INITIAL_TRANSLATION_DELAY_MS);
       };
-
-      if (document.readyState === "complete") {
-        startTranslation();
-      } else {
-        window.addEventListener("load", startTranslation, { once: true });
-      }
-    }
-  );
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[STORAGE_KEY]) {
-      return;
-    }
-
-    preferredEnabled = changes[STORAGE_KEY].newValue !== false;
-
-    if (preferenceLoaded) {
-      setEnabled(preferredEnabled);
+      if (document.readyState === "complete") startTranslation();
+      else window.addEventListener("load", startTranslation, { once: true });
+    },
+    change(value) {
+      preferredEnabled = value !== false;
+      if (preferenceLoaded) setEnabled(preferredEnabled);
     }
   });
 })();

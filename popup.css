@@ -260,3 +260,6 @@ body[data-ready="true"] .control-card {
     transition-duration: 0.01ms !important;
   }
 }
+
+.control-row + .control-row { border-top: 1px solid rgba(128,128,128,.22); }
+.status { min-height: 1.25em; margin: 10px 0 0; font-size: 12px; }

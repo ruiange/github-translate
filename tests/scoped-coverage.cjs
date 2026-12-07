@@ -4,7 +4,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
-const scripts = ["dictionary.js", "content.js"].map((filename) =>
+const scripts = ["core/preferences.js", "dictionary.js", "content.js"].map((filename) =>
   fs.readFileSync(path.join(__dirname, "..", filename), "utf8")
 );
 
