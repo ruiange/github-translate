@@ -13,6 +13,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install native browser test helpers
+        run: sudo apt-get update -qq && sudo apt-get install -y xvfb xdotool imagemagick
       - name: Test replacement in same Chrome profile
         shell: bash
         run: |
@@ -25,4 +27,12 @@ jobs:
           unzip -q "$work/chrome.zip" -d "$work"
           npm install --prefix "$work" --ignore-scripts --no-audit --no-fund playwright-core@1.65.2
           cp tests/chrome-upgrade-smoke.cjs "$work/"
-          TEST_EXTENSION_PATH="$work/old" TEST_UPGRADE_PATH="$work/new" TEST_CHROME_EXECUTABLE="$work/chrome-linux64/chrome" node "$work/chrome-upgrade-smoke.cjs"
+          TEST_EXTENSION_PATH="$work/old" TEST_UPGRADE_PATH="$work/new" TEST_CHROME_EXECUTABLE="$work/chrome-linux64/chrome" TEST_SCREENSHOT="$RUNNER_TEMP/chrome-permission.png" xvfb-run -a -s "-screen 0 1280x900x24" node "$work/chrome-upgrade-smoke.cjs"
+      - name: Save permission prompt if blocked
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: chrome-test-prompt
+          path: ${{ runner.temp }}/chrome-permission.png
+          if-no-files-found: ignore
+          retention-days: 1
