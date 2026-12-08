@@ -1,0 +1,28 @@
+name: Chrome smoke test
+on:
+  push:
+    branches: [verify/chrome-upgrade-1.1.0]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test replacement in same Chrome profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir -p "$work/old" "$work/new"
+          git archive v1.0.4 | tar -xf - -C "$work/old"
+          unzip -q "$(./scripts/package-extension.sh "$work")" -d "$work/new"
+          curl -fsSL --retry 2 https://storage.googleapis.com/chrome-for-testing-public/145.0.7632.6/linux64/chrome-linux64.zip -o "$work/chrome.zip"
+          unzip -q "$work/chrome.zip" -d "$work"
+          npm install --prefix "$work" --ignore-scripts --no-audit --no-fund playwright-core@1.65.2
+          cp tests/chrome-upgrade-smoke.cjs "$work/"
+          TEST_EXTENSION_PATH="$work/old" TEST_UPGRADE_PATH="$work/new" TEST_CHROME_EXECUTABLE="$work/chrome-linux64/chrome" node "$work/chrome-upgrade-smoke.cjs"
