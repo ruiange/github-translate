@@ -37,7 +37,7 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
    ];
    for (const [page,orig,tr,attr] of pages){
      const host=new URL(page).origin;
-     await ctx.route(host+"/**",r=>r.fulfill({contentType:"text/html",body:`<!doctype html><body><nav>${attr ? '<h1 id="label" '+attr+'>'+orig+'</h1>' : '<a href="/settings" id="label">'+orig+'</a>'}</nav><pre><code>${orig}</code></pre><input value="${orig}"></body>`}));
+     await ctx.route(host+"/**",r=>r.fulfill({contentType:"text/html; charset=utf-8",body:`<!doctype html><body><nav>${attr ? '<h1 id="label" '+attr+'>'+orig+'</h1>' : '<a href="/settings" id="label">'+orig+'</a>'}</nav><pre><code>${orig}</code></pre><input value="${orig}"></body>`}));
    }
    const git=await ctx.newPage();
    await git.goto(pages[0][0]); await git.waitForTimeout(1000);
@@ -65,6 +65,14 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
      try {await tab.waitForFunction(tr=>document.querySelector("#label")?.textContent===tr,tr,{timeout:5000});} catch(e){console.log("Expected translated text; saw",JSON.stringify(await tab.locator("body").innerText()));throw e;}
      assert.equal(await tab.locator("code").textContent(),orig);
      assert.equal(await tab.locator("input").inputValue(),orig);
+     if(i===4){
+       await ctx.route("https://console.yandex.cloud/**",r=>r.fulfill({contentType:"text/html; charset=utf-8",body:`<!doctype html><nav><a id="label">${orig}</a></nav>`}));
+       const sub=await ctx.newPage();
+       await sub.goto("https://console.yandex.cloud/");
+       await sub.waitForFunction(tr=>document.querySelector("#label")?.textContent===tr,tr,{timeout:5000});
+       await sub.close();
+       console.log("Yandex subdomain translated under the same grant");
+     }
      await p.bringToFront(); await p.locator(".control-row").nth(i).click();
      await tab.waitForFunction(orig=>document.querySelector("#label").textContent===orig,orig,{timeout:5000});
      await tab.close(); await p.bringToFront();
