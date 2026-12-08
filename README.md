@@ -1,8 +1,8 @@
-# 多站点中文翻译助手
+# GitHub 中文翻译助手
 
 合并版说明、站点授权、测试与迁移：见 [五站合并指南](docs/multi-site.md)。下方保留 GitHub 原扩展的说明，供维护与回归比对。
 
-# GitHub 中文翻译助手
+## GitHub 站点说明
 
 一个无需构建的 Chrome Manifest V3 扩展。它使用代码内置的本地词库，把 `github.com` 页面中的固定英文界面文案显示为中文。
 

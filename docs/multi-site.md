@@ -1,4 +1,4 @@
-# 多站点中文翻译助手
+# GitHub 中文翻译助手
 
 基于原 GitHub 中文翻译助手的 Chrome Manifest V3 扩展。只在浏览器本地匹配内置词库，不调用翻译 API。
 

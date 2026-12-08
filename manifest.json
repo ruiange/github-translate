@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "多站点中文翻译助手",
-  "short_name": "中文翻译",
-  "version": "1.1.0",
+  "name": "GitHub 中文翻译助手",
+  "short_name": "GitHub 中文",
+  "version": "1.1.1",
   "description": "用离线词库翻译 GitHub、Vercel、MongoDB Atlas、Neon 和 Yandex Cloud 的固定界面文案。",
   "icons": {
     "16": "icons/icon-16.png",
@@ -11,7 +11,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "多站点中文翻译助手",
+    "default_title": "GitHub 中文翻译助手",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
