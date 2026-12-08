@@ -14,7 +14,7 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
  let ctx=await launch();
  try {
    let p=ctx.pages()[0]||await ctx.newPage();
-   await p.goto(url); await p.getByRole("switch").uncheck({timeout:6000});
+   await p.goto(url); await p.locator(".control-row").click({timeout:6000});
    await p.waitForFunction(async()=> (await chrome.storage.local.get("githubZhEnabled")).githubZhEnabled===false);
    console.log("1.0.4 stored paused preference");
  } finally {await ctx.close()}
@@ -41,21 +41,21 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
    const git=await ctx.newPage();
    await git.goto(pages[0][0]); await git.waitForTimeout(1000);
    assert.equal(await git.locator("#label").textContent(),"Releases");
-   await checks.nth(0).check();
+   await p.locator(".control-row").nth(0).click();
    await git.waitForFunction(()=>document.querySelector("#label").textContent==="发行版",{},{timeout:5000});
    console.log("GitHub translated in Chrome and setting works");
    await git.close();
    await p.bringToFront();
    for(let i=1;i<pages.length;i++){
      const [page,orig,tr]=pages[i];
-     await checks.nth(i).check({timeout:3000});
+     await p.locator(".control-row").nth(i).click({timeout:3000});
      try { await p.waitForFunction(i=>{let x=document.querySelectorAll('[role=switch]')[i];return x.checked&&!x.disabled;},i,{timeout:4500}); }
      catch(e){console.log("Chrome native grant not completed",i,await p.locator("#status").textContent());throw e;}
      const tab=await ctx.newPage(); await tab.goto(page);
      await tab.waitForFunction(tr=>document.querySelector("#label").textContent===tr,tr,{timeout:5000});
      assert.equal(await tab.locator("code").textContent(),orig);
      assert.equal(await tab.locator("input").inputValue(),orig);
-     await p.bringToFront(); await checks.nth(i).uncheck();
+     await p.bringToFront(); await p.locator(".control-row").nth(i).click();
      await tab.waitForFunction(orig=>document.querySelector("#label").textContent===orig,orig,{timeout:5000});
      await tab.close(); await p.bringToFront();
      console.log("Chrome optional grant + translation + restore",page);
