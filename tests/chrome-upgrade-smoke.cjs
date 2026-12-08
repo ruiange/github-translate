@@ -1,15 +1,16 @@
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const {execFileSync}=require("node:child_process");
 const crypto = require("node:crypto");
 const root=process.env.TEST_EXTENSION_PATH;
 const profile=fs.mkdtempSync("/tmp/release-profile-");
 const executablePath=process.env.TEST_CHROME_EXECUTABLE;
 const id=[...crypto.createHash("sha256").update(root).digest("hex").slice(0,32)].map(x=>String.fromCharCode(97+parseInt(x,16))).join("");
 const url=`chrome-extension://${id}/popup.html`;
-const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headless:true,
+const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headless:false,
   ignoreDefaultArgs:["--disable-extensions"],
-  args:[`--disable-extensions-except=${root}`,`--load-extension=${root}`,"--auto-confirm-extensions"]});
+  args:[`--disable-extensions-except=${root}`,`--load-extension=${root}`,"--window-position=0,0","--window-size=1220,840","--lang=en-US"]});
 (async()=>{
  let ctx=await launch();
  try {
@@ -48,9 +49,11 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
    await p.bringToFront();
    for(let i=1;i<pages.length;i++){
      const [page,orig,tr]=pages[i];
-     await p.locator(".control-row").nth(i).click({timeout:3000});
+     await p.locator('.control-row').nth(i).click({timeout:3000});
+     await p.waitForTimeout(600);
+     if(process.env.TEST_ALLOW_POINT){ const [x,y]=process.env.TEST_ALLOW_POINT.split(',');execFileSync('xdotool',['mousemove',x,y,'click','1']); }
      try { await p.waitForFunction(i=>{let x=document.querySelectorAll('[role=switch]')[i];return x.checked&&!x.disabled;},i,{timeout:4500}); }
-     catch(e){console.log("Chrome native grant not completed",i,await p.locator("#status").textContent());throw e;}
+     catch(e){console.log("Chrome native grant not completed",i,await p.locator("#status").textContent());execFileSync('import',['-window','root',process.env.TEST_SCREENSHOT]); throw e;}
      const tab=await ctx.newPage(); await tab.goto(page);
      await tab.waitForFunction(tr=>document.querySelector("#label").textContent===tr,tr,{timeout:5000});
      assert.equal(await tab.locator("code").textContent(),orig);
