@@ -54,8 +54,15 @@ const launch=()=>chromium.launchPersistentContext(profile,{executablePath,headle
      if(process.env.TEST_ALLOW_POINT){ const [x,y]=process.env.TEST_ALLOW_POINT.split(',');execFileSync('xdotool',['mousemove',x,y,'click','1']); }
      try { await p.waitForFunction(i=>{let x=document.querySelectorAll('[role=switch]')[i];return x.checked&&!x.disabled;},i,{timeout:4500}); }
      catch(e){console.log("Chrome native grant not completed",i,await p.locator("#status").textContent());execFileSync('import',['-window','root',process.env.TEST_SCREENSHOT]); throw e;}
-     const tab=await ctx.newPage(); await tab.goto(page);
-     await tab.waitForFunction(tr=>document.querySelector("#label").textContent===tr,tr,{timeout:5000});
+     const tab=await ctx.newPage();
+     tab.on("pageerror", (e)=>console.log("Page script error",e.message));
+     const response=await tab.goto(page);
+     console.log("Navigation",response?.status(),tab.url());
+     if(i===4){
+       const w=ctx.serviceWorkers().find(w=>w.url().endsWith("/background.js"));
+       if(w) console.log("Yandex Chrome state",JSON.stringify(await w.evaluate(async()=>({permissions:await chrome.permissions.getAll(),scripts:await chrome.scripting.getRegisteredContentScripts(),settings:await chrome.storage.local.get(null)}))));
+     }
+     try {await tab.waitForFunction(tr=>document.querySelector("#label")?.textContent===tr,tr,{timeout:5000});} catch(e){console.log("Expected translated text; saw",JSON.stringify(await tab.locator("body").innerText()));throw e;}
      assert.equal(await tab.locator("code").textContent(),orig);
      assert.equal(await tab.locator("input").inputValue(),orig);
      await p.bringToFront(); await p.locator(".control-row").nth(i).click();
