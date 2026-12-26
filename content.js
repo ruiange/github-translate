@@ -279,11 +279,183 @@
 
   const normalizeText = (value) => value.replace(/\s+/gu, " ").trim();
 
+  const billingMonthNames = Object.freeze({
+    January: "1",
+    February: "2",
+    March: "3",
+    April: "4",
+    May: "5",
+    June: "6",
+    July: "7",
+    August: "8",
+    September: "9",
+    October: "10",
+    November: "11",
+    December: "12"
+  });
+
+  const settingsMonthNames = Object.freeze({
+    Jan: "1",
+    Feb: "2",
+    Mar: "3",
+    Apr: "4",
+    May: "5",
+    Jun: "6",
+    Jul: "7",
+    Aug: "8",
+    Sep: "9",
+    Oct: "10",
+    Nov: "11",
+    Dec: "12"
+  });
+
+  function translateBillingDateRange(value) {
+    const match = value.match(
+      /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\s+[-–—]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})$/u
+    );
+
+    if (!match) {
+      return value;
+    }
+
+    const [, startMonth, startDay, endMonth, endDay, year] = match;
+    const start = `${billingMonthNames[startMonth]}月${startDay}日`;
+    const end = `${billingMonthNames[endMonth]}月${endDay}日`;
+
+    return `${year}年${start}至${end}`;
+  }
+
+  function getBillingDynamicTranslation(sourceText) {
+    if (!/^\/settings\/billing(?:\/|$)/u.test(window.location.pathname)) {
+      return undefined;
+    }
+
+    let match = sourceText.match(/^Current metered usage\s+(\$[\d,.]+)$/u);
+
+    if (match) {
+      return `当前计费用量 ${match[1]}`;
+    }
+
+    match = sourceText.match(/^Gross metered usage for (.+?)(\.)?$/u);
+
+    if (match) {
+      return `总计费用量：${translateBillingDateRange(match[1])}${match[2] ? "。" : ""}`;
+    }
+
+    match = sourceText.match(/^Included usage discounts for (.+?)(\.)?$/u);
+
+    if (match) {
+      return `包含用量折扣：${translateBillingDateRange(match[1])}${match[2] ? "。" : ""}`;
+    }
+
+    match = sourceText.match(
+      /^Based on (\d+) additional AI credits beyond your included usage(\.)?$/u
+    );
+
+    if (match) {
+      return `基于超出包含用量的 ${match[1]} 个额外 AI 积分${match[2] ? "。" : ""}`;
+    }
+
+    match = sourceText.match(/^(GitHub Free)\s+(\$[\d,.]+)\s+per month$/u);
+
+    if (match) {
+      return `${match[1]} ${match[2]} / 月`;
+    }
+
+    return undefined;
+  }
+
+  function getSettingsDynamicTranslation(sourceText) {
+    if (!isSettingsPage()) {
+      return undefined;
+    }
+
+    let match = sourceText.match(/^Manage email (.+)$/u);
+
+    if (match) {
+      return `管理邮箱 ${match[1]}`;
+    }
+
+    match = sourceText.match(/^(\d[\d,]*) verified emails? configured$/u);
+
+    if (match) {
+      return `${match[1]} 个已验证邮箱已配置`;
+    }
+
+    match = sourceText.match(/^(\d[\d,]*) passkeys? configured$/u);
+
+    if (match) {
+      return `${match[1]} 个通行密钥已配置`;
+    }
+
+    match = sourceText.match(/^(\d[\d,]*) accounts? connected$/u);
+
+    if (match) {
+      return `${match[1]} 个账户已关联`;
+    }
+
+    match = sourceText.match(/^(\d[\d,]*) devices?$/u);
+
+    if (match) {
+      return `${match[1]} 台设备`;
+    }
+
+    match = sourceText.match(
+      /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})$/u
+    );
+
+    if (match) {
+      return `${match[2]}年${settingsMonthNames[match[1]]}月`;
+    }
+
+    if (/^We(?:'|’)ll remove your public profile email and use$/u.test(sourceText)) {
+      return "我们会移除你的公开邮箱，并在";
+    }
+
+    if (
+      sourceText ===
+      "when performing web-based Git operations (e.g. edits and merges) and sending email on your behalf. If you want command line Git operations to use your private email you must"
+    ) {
+      return "执行基于网页的 Git 操作（例如编辑和合并）以及代你发送邮件时使用。若要让命令行 Git 操作使用你的私有邮箱，你必须";
+    }
+
+    const pathname = window.location.pathname;
+
+    if (/^\/settings\/profile\/?$/u.test(pathname)) {
+      if (sourceText === "You can") {
+        return "你可以";
+      }
+
+      if (sourceText === "our") {
+        return "我们的";
+      }
+
+      if (sourceText === "page.") {
+        return "页面。";
+      }
+    }
+
+    return undefined;
+  }
+
   function getTranslatedText(sourceText, element, attributeName = null) {
     const scoped = findScopedRule(element, sourceText, attributeName);
     if (scoped) {
       return scoped.translation;
     }
+
+    const settingsTranslation = getSettingsDynamicTranslation(sourceText);
+
+    if (settingsTranslation) {
+      return settingsTranslation;
+    }
+
+    const billingTranslation = getBillingDynamicTranslation(sourceText);
+
+    if (billingTranslation) {
+      return billingTranslation;
+    }
+
     if (
       sourceText === "Name" &&
       /^\/settings(?:\/profile)?\/?$/u.test(window.location.pathname)
@@ -817,10 +989,14 @@
     }
 
     const greeting = dashboardGreeting(parent, sourceText);
-    if (!greeting && !Object.prototype.hasOwnProperty.call(dictionary, sourceText)) {
+    const translatedText = greeting ?? getTranslatedText(sourceText, parent);
+    if (
+      !greeting &&
+      !translatedText &&
+      !Object.prototype.hasOwnProperty.call(dictionary, sourceText)
+    ) {
       return;
     }
-    const translatedText = greeting ?? getTranslatedText(sourceText, parent);
 
     if (
       !translatedText ||
@@ -913,15 +1089,17 @@
     }
 
     const sourceText = normalizeText(currentValue);
+    const translatedText = sourceText
+      ? getTranslatedText(sourceText, element, attributeName)
+      : undefined;
 
     if (
       !sourceText ||
-      !Object.prototype.hasOwnProperty.call(dictionary, sourceText)
+      (!Object.prototype.hasOwnProperty.call(dictionary, sourceText) &&
+        !translatedText)
     ) {
       return;
     }
-
-    const translatedText = getTranslatedText(sourceText, element, attributeName);
 
     if (
       !translatedText ||
