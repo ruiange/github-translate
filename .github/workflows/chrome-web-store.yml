@@ -34,7 +34,13 @@ jobs:
           set -euo pipefail
           node --check dictionary.js
           node --check content.js
+          node --check background.js
           node --check popup.js
+          node --check core/sites.js
+          node --check core/preferences.js
+          for script in sites/*/dictionary.js sites/*/content.js; do
+            node --check "${script}"
+          done
           bash -n scripts/package-extension.sh
           bash -n scripts/publish-chrome-web-store.sh
 
